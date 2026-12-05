@@ -3,24 +3,48 @@
 # Phishing Human Risk Analytics & Behavioral Assessment
 
 ## Project Scope
-This project analyzes a 500-user enterprise phishing simulation dataset to model human risk exposure, quantify departmental click-through rates, and isolate repeated security policy non-compliance. The output translates granular user action logs into strategic C-suite security recommendations.
+This project analyzes an enterprise phishing simulation dataset to model human risk exposure, quantify departmental click-through and credential-submission rates, and isolate repeated policy non-compliance. Outputs support awareness prioritization and control recommendations.
+
+**Data note:** Metrics in the narrative reports and the SQLite sample are **synthetic training data**. They illustrate analysis methods; they are not measurements from a real employer.
+
+## SQL analysis path (new)
+
+In addition to spreadsheet / pandas-style analysis, the repo includes a **stdlib SQLite** workflow:
+
+| Path | Purpose |
+| --- | --- |
+| `sql/schema.sql` | Normalized tables: departments, users, campaigns, events |
+| `sql/queries.sql` | Department failure rate, pretext susceptibility, repeat offenders, funnel |
+| `scripts/load_and_analyze.py` | Builds `data/phishing_sim.db`, prints core metrics, exports CSV |
+
+```bash
+python3 scripts/load_and_analyze.py
+# optional: sqlite3 data/phishing_sim.db < sql/queries.sql
+```
+
+Queries emphasize joins, aggregation, and `HAVING` filters typical of SOC / GRC analytics (department risk ranking, repeat-offender index).
 
 ## Analytics & Metrics Framework
 
 * **Exploitation Conversion Funnel:**
-  * Total Emails Delivered: 500
-  * Emails Opened (Click-Through Risk): Evaluated per department
-  * Credential Submissions (Critical Compromise): High-risk indicator tracking
+  * Emails delivered → opened → clicked → credential submitted
 * **Key Metric Formulas:**
-  * $\text{Department Failure Rate} = \frac{\text{Submitted Credentials}}{\text{Total Delivered}} \times 100$
-  * $\text{Repeat Offender Index} = \text{Users with } \ge 2 \text{ policy failures across 90 days}$
+  * Department Failure Rate = (Submitted Credentials / Total Delivered) × 100
+  * Repeat Offender Index = users with ≥ 2 credential submissions across campaigns
 
-## Core Findings Summary
+## Core Findings Summary (from the synthetic sample)
 
-* **Highest Vulnerability Cohorts:** Finance and HR departments exhibited the highest credential submission rates (28% higher than enterprise baseline).
-* **Payload Susceptibility:** Urgency-based pretexts (e.g., "Urgent Payroll Action Required") generated 3x more interactions than credential expiration notices.
-* **Risk Reduction Roadmap:** Implemented mandatory micro-learning modules for repeat policy violators and deployed conditional access policies enforcing FIDO2 hardware tokens for high-risk departments.
+* Finance and HR show higher credential-submission rates than Engineering in the sample set.
+* Urgency-based pretexts (e.g. payroll action) produce more interactions than neutral notices.
+* Repeat submissions by the same synthetic identities are surfaced for follow-up awareness prioritization.
 
 ## Tech Stack & Methods
-* **Data Processing:** Advanced Excel data arrays (`COUNTIFS`, `VLOOKUP`, dynamic pivot modeling), Python (`pandas`, `matplotlib`)
-* **Visualization:** Risk dashboard mockups, departmental blast-radius heatmaps
+* **SQL:** SQLite schema + analysis queries (stdlib Python loader)
+* **Data Processing:** Excel arrays (`COUNTIFS`, `VLOOKUP`, pivots), Python (`pandas`, `matplotlib` when used)
+* **Visualization:** Risk dashboard mockups, departmental heatmaps (see workbook)
+
+## Files
+
+* `Security Awareness Program Assessment & Phishing Simulation Analysis.xlsx` — original workbook
+* `dataset-metrics.md` / `executive-report.md` — narrative summaries
+* `sql/` + `scripts/load_and_analyze.py` — relational analysis path
