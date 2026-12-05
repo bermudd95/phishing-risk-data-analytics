@@ -1,5 +1,6 @@
 -- Analysis queries for the phishing simulation SQLite schema.
 -- Run after loading synthetic data (see scripts/load_and_analyze.py).
+-- Failure rate = credential submissions / delivered (not click rate).
 
 -- 1) Department failure rate (credential submissions / delivered)
 SELECT
@@ -14,7 +15,7 @@ WHERE e.delivered = 1
 GROUP BY d.name
 ORDER BY failure_rate_pct DESC;
 
--- 2) Pretext susceptibility (which campaign types drive clicks/submits)
+-- 2) Pretext susceptibility (click rate vs submit rate)
 SELECT
   c.pretext_type,
   COUNT(*) AS delivered,
@@ -28,7 +29,7 @@ WHERE e.delivered = 1
 GROUP BY c.pretext_type
 ORDER BY submit_rate_pct DESC;
 
--- 3) Repeat offender index (users with >= 2 credential submissions)
+-- 3) Repeat submitters (users with >= 2 credential submissions)
 SELECT
   u.employee_code,
   d.name AS department,
