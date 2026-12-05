@@ -1,8 +1,8 @@
+**Data note (read first):** All metrics, narrative reports, the Excel workbook summaries, and the SQLite sample are **synthetic training data**. They illustrate analysis methods. They are not measurements from a real employer or real employees.
+
 > 📌 **Portfolio Note:** This project is a standalone deep-dive module within the broader [SOC Attack Detection & Incident Response Suite](https://github.com/bermudd95/soc-attack-detection-labs).
 
 # Phishing Human Risk Analytics & Behavioral Assessment
-
-**Data note (read first):** All metrics, narrative reports, the Excel workbook summaries, and the SQLite sample are **synthetic training data**. They illustrate analysis methods. They are not measurements from a real employer or real employees.
 
 ## Project Scope
 
@@ -27,9 +27,9 @@ This is intentionally small so the SQL and metric logic are easy to inspect. It 
 | --- | --- |
 | **Failure rate (credential)** | Credential submissions ÷ emails delivered × 100. This is **not** the same as click rate. Do not compare it directly to vendor “phish click rate” benchmarks unless the denominator and success criteria match. |
 | **Click rate** | Clicks ÷ emails delivered × 100. Intermediate funnel step only. |
-| **Repeat submitters** | Users with **≥ 2** credential submissions across campaigns. This is a **count of people**, not a composite “index” or risk score. |
+| **Repeat submitters (≥2 credential submissions)** | Count of users with **≥ 2** credential submissions across campaigns. This is a **headcount**, not a composite “index” or risk score. |
 
-Negative labels (e.g. “failure,” “repeat”) describe simulation outcomes for training. On real programs they should feed coaching and control design, not automatic discipline (see Fair use).
+Words such as “failure” and “repeat” describe simulation outcomes for training. On real programs they should feed coaching and control design, not automatic discipline (see Fair use).
 
 ## SQL analysis path
 
@@ -62,11 +62,11 @@ Illustrative only—values come from the seeded sample above.
 | Engineering | 5 | 0 | 0.0% |
 | Operations | 2 | 0 | 0.0% |
 
-*(Exact counts depend on the inserts in `load_and_analyze.py`; re-run the script for the authoritative printout.)*
+Re-run `python3 scripts/load_and_analyze.py` for the authoritative printout from the current seed.
 
 ## Illustrative results from the synthetic sample
 
-The sample was **constructed** so that some departments and pretexts show higher activity than others. These rows demonstrate how the queries surface differences; they are **not** discoveries about real Finance, HR, or Engineering populations.
+The sample was **constructed** to show the method (joins, rates, multi-campaign submitters). Department and pretext differences exist because the seed was written that way—not because the analysis discovered real organizational patterns.
 
 - Credential-submission rates differ by department in the seeded data (by design).
 - Urgency-style pretexts are wired to produce more interactions than neutral notices in the sample.
@@ -76,8 +76,8 @@ The sample was **constructed** so that some departments and pretexts show higher
 
 If similar methods are applied to **real** simulation or production telemetry:
 
-- Treat user-level results under applicable privacy and employment rules.
-- Prefer aggregate reporting for leadership; use individual detail for **awareness and coaching**, not punishment by default.
+- Handle user-level results under applicable privacy and employment rules.
+- Prefer aggregate reporting for leadership; use individual detail for **awareness and coaching**, not discipline by default.
 - Credential submission in a simulated exercise is a training signal, not proof of malicious intent.
 
 This matches the non-accusatory framing used in the Blackridge converged loss-prevention lab (leads vs verified findings).
@@ -88,7 +88,7 @@ This matches the non-accusatory framing used in the Blackridge converged loss-pr
 * **Spreadsheet:** Excel workbook with formulas such as `COUNTIFS` / `VLOOKUP` and pivot-style summaries
 * **Visualization:** Risk dashboard **mockups** and departmental heatmaps in the workbook (not a live BI app)
 
-This repository does **not** currently ship a required `pandas` / `matplotlib` pipeline; analysis can be reproduced with SQLite + the loader alone.
+This repository does **not** ship a `pandas` / `matplotlib` pipeline. Analysis can be reproduced with SQLite and the loader alone.
 
 ## Limitations
 
