@@ -1,6 +1,6 @@
 # Phishing Human Risk Analytics & Behavioral Assessment
 
-[![tests](https://github.com/bermudd95/phishing-risk-data-analytics/actions/workflows/tests.yml/badge.svg)](https://github.com/bermudd95/phishing-risk-data-analytics/actions/workflows/tests.yml)
+[![CI](https://github.com/bermudd95/phishing-risk-data-analytics/actions/workflows/tests.yml/badge.svg)](https://github.com/bermudd95/phishing-risk-data-analytics/actions/workflows/tests.yml)
 
 **Data note (read first):** All metrics, narrative reports, the Excel workbook summaries, and the SQLite sample are **synthetic training data**. They illustrate analysis methods. They are not measurements from a real employer or real employees.
 
