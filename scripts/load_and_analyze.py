@@ -138,7 +138,7 @@ def repeat_submitters(conn: sqlite3.Connection) -> list[tuple]:
         JOIN users u ON u.user_id = e.user_id
         JOIN departments d ON d.department_id = u.department_id
         WHERE e.submitted_creds = 1
-        GROUP BY u.user_id
+        GROUP BY u.user_id, u.employee_code, d.name
         HAVING COUNT(*) >= 2
         ORDER BY n DESC, d.name, u.employee_code
         """
