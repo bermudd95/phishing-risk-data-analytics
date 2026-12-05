@@ -1,5 +1,7 @@
 # Phishing Human Risk Analytics & Behavioral Assessment
 
+[![tests](https://github.com/bermudd95/phishing-risk-data-analytics/actions/workflows/tests.yml/badge.svg)](https://github.com/bermudd95/phishing-risk-data-analytics/actions/workflows/tests.yml)
+
 **Data note (read first):** All metrics, narrative reports, the Excel workbook summaries, and the SQLite sample are **synthetic training data**. They illustrate analysis methods. They are not measurements from a real employer or real employees.
 
 > 📌 **Portfolio note:** Companion project related to the [SOC Attack Detection & Incident Response Suite](https://github.com/bermudd95/soc-attack-detection-labs). Focus is security-awareness / human-risk analytics (GRC-adjacent), not network attack detection.
@@ -21,7 +23,7 @@ The **authoritative relational sample** is the SQLite path: a **seeded, reproduc
 
 This is intentionally small so the SQL and metric logic are easy to inspect. It is not a statistical sample of any organization.
 
-**Separate illustrative scenario:** `dataset-metrics.md`, `executive-report.md`, and the Excel workbook describe a **larger fictional 500-user narrative** for presentation practice. Those numbers are **not** produced by the SQLite seed. When citing this repo (including on a resume), use the SQLite figures (10 users, 25 events) unless you clearly label the 500-user story as a separate mock briefing.
+**Separate illustrative scenario:** `dataset-metrics.md`, `executive-report.md`, and the Excel workbook describe a **larger fictional 500-user narrative** for presentation practice. Those numbers are **not** produced by the SQLite seed. When citing this repo, use the SQLite figures (10 users, 25 events) unless you clearly label the 500-user story as a separate mock briefing.
 
 ## Metric definitions
 
@@ -43,6 +45,7 @@ The repo includes a **stdlib SQLite** workflow alongside the original spreadshee
 | `sql/queries.sql` | Department rates, pretext susceptibility, repeat submitters, funnel, ranked CTE |
 | `scripts/load_and_analyze.py` | Builds `data/phishing_sim.db`, prints core metrics, exports CSV |
 | `tests/test_metrics.py` | Stdlib unittest: loader rates must match the README tables |
+| `.github/workflows/tests.yml` | Runs the unit tests on every push and pull request |
 
 ```bash
 python3 scripts/load_and_analyze.py
@@ -60,7 +63,7 @@ FROM events e
 JOIN users u ON u.user_id = e.user_id
 JOIN departments d ON d.department_id = u.department_id
 WHERE e.submitted_creds = 1
-GROUP BY u.user_id
+GROUP BY u.user_id, u.employee_code, d.name
 HAVING COUNT(*) >= 2
 ORDER BY submission_count DESC;
 ```
@@ -117,7 +120,7 @@ This matches the non-accusatory framing used in the Blackridge converged loss-pr
 * **SQL:** SQLite schema, analysis queries (including CTE ranking), and a stdlib Python loader
 * **Spreadsheet:** Excel workbook with formulas such as `COUNTIFS` / `VLOOKUP` and pivot-style summaries (500-user illustrative scenario)
 * **Visualization:** Risk dashboard **mockups** and departmental heatmaps in the workbook (not a live BI app)
-* **Tests:** Stdlib `unittest` comparing loader output to the README tables
+* **Tests / CI:** Stdlib `unittest` plus GitHub Actions on push and pull request
 
 This repository does **not** ship a `pandas` / `matplotlib` pipeline. Analysis can be reproduced with SQLite and the loader alone.
 
@@ -133,6 +136,7 @@ This repository does **not** ship a `pandas` / `matplotlib` pipeline. Analysis c
 
 * `scripts/load_and_analyze.py` + `sql/` — authoritative 25-event relational sample
 * `tests/test_metrics.py` — README table regression checks
+* `.github/workflows/tests.yml` — CI workflow
 * `dataset-metrics.md` / `executive-report.md` — **separate** 500-user illustrative narrative
 * `Security Awareness Program Assessment & Phishing Simulation Analysis.xlsx` — workbook and mockups (illustrative scenario)
 * `data/` — created locally by the loader (`phishing_sim.db`, CSV export); not required in git
