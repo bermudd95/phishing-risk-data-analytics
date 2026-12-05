@@ -7,7 +7,6 @@ Uses only the Python standard library. No real employee data.
 from __future__ import annotations
 
 import csv
-import io
 import sqlite3
 import sys
 from pathlib import Path
@@ -72,21 +71,18 @@ EVENTS = [
 ]
 
 
-def main() -> int:
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    if DB_PATH.exists():
-        DB_PATH.unlink()
+def load_database(db_path: Path | None = None) -> sqlite3.Connection:
+    """Create schema, insert seed data, return open connection."""
+    path = db_path or DB_PATH
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        path.unlink()
 
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(path)
     conn.executescript(SCHEMA.read_text(encoding="utf-8"))
-
     conn.executemany("INSERT INTO departments VALUES (?, ?)", DEPARTMENTS)
-    conn.executemany(
-        "INSERT INTO users VALUES (?, ?, ?, ?)", USERS
-    )
-    conn.executemany(
-        "INSERT INTO campaigns VALUES (?, ?, ?, ?)", CAMPAIGNS
-    )
+    conn.executemany("INSERT INTO users VALUES (?, ?, ?, ?)", USERS)
+    conn.executemany("INSERT INTO campaigns VALUES (?, ?, ?, ?)", CAMPAIGNS)
     conn.executemany(
         """
         INSERT INTO events (
@@ -96,10 +92,11 @@ def main() -> int:
         EVENTS,
     )
     conn.commit()
+    return conn
 
-    print(f"Database written: {DB_PATH}")
-    print("\n=== Department failure rate ===")
-    rows = conn.execute(
+
+def department_failure_rates(conn: sqlite3.Connection) -> list[tuple]:
+    return conn.execute(
         """
         SELECT d.name,
                COUNT(*) AS delivered,
@@ -110,14 +107,31 @@ def main() -> int:
         JOIN departments d ON d.department_id = u.department_id
         WHERE e.delivered = 1
         GROUP BY d.name
-        ORDER BY rate DESC
+        ORDER BY rate DESC, d.name
         """
     ).fetchall()
-    for name, delivered, submits, rate in rows:
-        print(f"  {name:14} delivered={delivered:3} submits={submits:3} rate={rate}%")
 
-    print("\n=== Repeat offenders (>= 2 credential submissions) ===")
-    rows = conn.execute(
+
+def pretext_rates(conn: sqlite3.Connection) -> list[tuple]:
+    return conn.execute(
+        """
+        SELECT c.pretext_type,
+               COUNT(*) AS delivered,
+               SUM(e.clicked) AS clicks,
+               SUM(e.submitted_creds) AS submits,
+               ROUND(100.0 * SUM(e.clicked) / COUNT(*), 1) AS click_rate,
+               ROUND(100.0 * SUM(e.submitted_creds) / COUNT(*), 1) AS submit_rate
+        FROM events e
+        JOIN campaigns c ON c.campaign_id = e.campaign_id
+        WHERE e.delivered = 1
+        GROUP BY c.pretext_type
+        ORDER BY submit_rate DESC, c.pretext_type
+        """
+    ).fetchall()
+
+
+def repeat_submitters(conn: sqlite3.Connection) -> list[tuple]:
+    return conn.execute(
         """
         SELECT u.employee_code, d.name, COUNT(*) AS n
         FROM events e
@@ -126,32 +140,33 @@ def main() -> int:
         WHERE e.submitted_creds = 1
         GROUP BY u.user_id
         HAVING COUNT(*) >= 2
-        ORDER BY n DESC
+        ORDER BY n DESC, d.name, u.employee_code
         """
     ).fetchall()
+
+
+def main() -> int:
+    conn = load_database()
+    print(f"Database written: {DB_PATH}")
+
+    print("\n=== Department failure rate ===")
+    for name, delivered, submits, rate in department_failure_rates(conn):
+        print(f"  {name:14} delivered={delivered:3} submits={submits:3} rate={rate}%")
+
+    print("\n=== Repeat submitters (>= 2 credential submissions) ===")
+    rows = repeat_submitters(conn)
     if not rows:
         print("  (none)")
     for code, dept, n in rows:
         print(f"  {code} ({dept}): {n} submissions")
 
-    print("\n=== Pretext submit rates ===")
-    rows = conn.execute(
-        """
-        SELECT c.pretext_type,
-               COUNT(*) AS delivered,
-               SUM(e.submitted_creds) AS submits,
-               ROUND(100.0 * SUM(e.submitted_creds) / COUNT(*), 1) AS rate
-        FROM events e
-        JOIN campaigns c ON c.campaign_id = e.campaign_id
-        WHERE e.delivered = 1
-        GROUP BY c.pretext_type
-        ORDER BY rate DESC
-        """
-    ).fetchall()
-    for pretext, delivered, submits, rate in rows:
-        print(f"  {pretext:20} delivered={delivered:3} submits={submits:3} rate={rate}%")
+    print("\n=== Pretext rates ===")
+    for pretext, delivered, clicks, submits, click_rate, submit_rate in pretext_rates(conn):
+        print(
+            f"  {pretext:20} delivered={delivered:3} clicks={clicks:3} "
+            f"submits={submits:3} click={click_rate}% submit={submit_rate}%"
+        )
 
-    # Optional CSV export of the events table for spreadsheet users
     csv_path = ROOT / "data" / "events_export.csv"
     cur = conn.execute(
         """
