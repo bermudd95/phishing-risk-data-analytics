@@ -1,8 +1,8 @@
+# Phishing Human Risk Analytics & Behavioral Assessment
+
 **Data note (read first):** All metrics, narrative reports, the Excel workbook summaries, and the SQLite sample are **synthetic training data**. They illustrate analysis methods. They are not measurements from a real employer or real employees.
 
-> 📌 **Portfolio Note:** This project is a standalone deep-dive module within the broader [SOC Attack Detection & Incident Response Suite](https://github.com/bermudd95/soc-attack-detection-labs).
-
-# Phishing Human Risk Analytics & Behavioral Assessment
+> 📌 **Portfolio note:** Companion project related to the [SOC Attack Detection & Incident Response Suite](https://github.com/bermudd95/soc-attack-detection-labs). Focus is security-awareness / human-risk analytics (GRC-adjacent), not network attack detection.
 
 ## Project Scope
 
@@ -10,7 +10,7 @@ This project analyzes a **synthetic, enterprise-style phishing simulation datase
 
 ## Dataset size and generation
 
-The SQLite path uses a **seeded, reproducible** sample defined in `scripts/load_and_analyze.py` (hard-coded inserts; same input always yields the same database).
+The **authoritative relational sample** is the SQLite path: a **seeded, reproducible** dataset in `scripts/load_and_analyze.py` (hard-coded inserts; same input always yields the same database).
 
 | Entity | Count |
 | --- | --- |
@@ -20,6 +20,8 @@ The SQLite path uses a **seeded, reproducible** sample defined in `scripts/load_
 | Events | 25 delivered simulation rows |
 
 This is intentionally small so the SQL and metric logic are easy to inspect. It is not a statistical sample of any organization.
+
+**Separate illustrative scenario:** `dataset-metrics.md`, `executive-report.md`, and the Excel workbook describe a **larger fictional 500-user narrative** for presentation practice. Those numbers are **not** produced by the SQLite seed. When citing this repo (including on a resume), use the SQLite figures (10 users, 25 events) unless you clearly label the 500-user story as a separate mock briefing.
 
 ## Metric definitions
 
@@ -38,31 +40,59 @@ The repo includes a **stdlib SQLite** workflow alongside the original spreadshee
 | Path | Purpose |
 | --- | --- |
 | `sql/schema.sql` | Normalized tables: departments, users, campaigns, events |
-| `sql/queries.sql` | Department failure rate, pretext susceptibility, repeat submitters, funnel |
+| `sql/queries.sql` | Department rates, pretext susceptibility, repeat submitters, funnel, ranked CTE |
 | `scripts/load_and_analyze.py` | Builds `data/phishing_sim.db`, prints core metrics, exports CSV |
+| `tests/test_metrics.py` | Stdlib unittest: loader rates must match the README tables |
 
 ```bash
 python3 scripts/load_and_analyze.py
+python3 -m unittest tests/test_metrics.py -v
 # optional: sqlite3 data/phishing_sim.db < sql/queries.sql
 ```
 
-Queries use joins, aggregation, and `HAVING` filters typical of SOC / GRC analytics (department ranking, multi-campaign submitters).
+Queries use joins, aggregation, and `HAVING` filters common in awareness and GRC reporting (department ranking, multi-campaign submitters), plus a CTE that ranks departments by failure rate.
+
+**Repeat-submitter filter (`HAVING`):**
+
+```sql
+SELECT u.employee_code, d.name AS department, COUNT(*) AS submission_count
+FROM events e
+JOIN users u ON u.user_id = e.user_id
+JOIN departments d ON d.department_id = u.department_id
+WHERE e.submitted_creds = 1
+GROUP BY u.user_id
+HAVING COUNT(*) >= 2
+ORDER BY submission_count DESC;
+```
 
 ### Sample output (from the loader)
 
-Illustrative only—values come from the seeded sample above.
+Illustrative only—values come from the seeded sample above. Locked by `tests/test_metrics.py`.
 
-**Department failure rate (submissions / delivered)**
+**1) Department failure rate (submissions / delivered)**
 
 | Department | Delivered | Submissions | Failure rate |
 | --- | --- | --- | --- |
-| Finance | 8 | 3 | 37.5% |
 | HR | 5 | 2 | 40.0% |
+| Finance | 8 | 3 | 37.5% |
 | Sales | 5 | 0 | 0.0% |
 | Engineering | 5 | 0 | 0.0% |
 | Operations | 2 | 0 | 0.0% |
 
-Re-run `python3 scripts/load_and_analyze.py` for the authoritative printout from the current seed.
+**2) Pretext susceptibility**
+
+| Pretext | Delivered | Clicks | Submissions | Click rate | Submit rate |
+| --- | --- | --- | --- | --- | --- |
+| urgency_payroll | 10 | 5 | 3 | 50.0% | 30.0% |
+| benefits_notice | 5 | 2 | 1 | 40.0% | 20.0% |
+| credential_expiry | 10 | 3 | 1 | 30.0% | 10.0% |
+
+**3) Repeat submitters (≥2 credential submissions)**
+
+| Employee code | Department | Submissions |
+| --- | --- | --- |
+| E1001 | Finance | 2 |
+| E2001 | HR | 2 |
 
 ## Illustrative results from the synthetic sample
 
@@ -84,23 +114,25 @@ This matches the non-accusatory framing used in the Blackridge converged loss-pr
 
 ## Tech stack & methods
 
-* **SQL:** SQLite schema, analysis queries, and a stdlib Python loader (`scripts/load_and_analyze.py`)
-* **Spreadsheet:** Excel workbook with formulas such as `COUNTIFS` / `VLOOKUP` and pivot-style summaries
+* **SQL:** SQLite schema, analysis queries (including CTE ranking), and a stdlib Python loader
+* **Spreadsheet:** Excel workbook with formulas such as `COUNTIFS` / `VLOOKUP` and pivot-style summaries (500-user illustrative scenario)
 * **Visualization:** Risk dashboard **mockups** and departmental heatmaps in the workbook (not a live BI app)
+* **Tests:** Stdlib `unittest` comparing loader output to the README tables
 
 This repository does **not** ship a `pandas` / `matplotlib` pipeline. Analysis can be reproduced with SQLite and the loader alone.
 
 ## Limitations
 
-- Small synthetic sample (10 users, 3 campaigns, 25 events)—no statistical significance and no population inference.
+- Small synthetic SQLite sample (10 users, 3 campaigns, 25 events)—no statistical significance and no population inference.
 - Single local SQLite file generated on demand; not a multi-tenant or warehouse-scale design.
 - Seeded patterns can make “findings” look insightful when they only reflect how the data was written.
-- Spreadsheet and Markdown narrative files may describe a larger illustrative scenario than the SQLite seed; prefer the script output when checking the relational path.
+- The 500-user Markdown/Excel materials are a **separate** briefing exercise; do not mix those percentages with the SQLite tables.
 - Not a substitute for a vendor phishing platform’s reporting or for legal/HR process design.
 
 ## Files
 
-* `Security Awareness Program Assessment & Phishing Simulation Analysis.xlsx` — workbook and mockups
-* `dataset-metrics.md` / `executive-report.md` — narrative summaries (synthetic)
-* `sql/` + `scripts/load_and_analyze.py` — relational analysis path
+* `scripts/load_and_analyze.py` + `sql/` — authoritative 25-event relational sample
+* `tests/test_metrics.py` — README table regression checks
+* `dataset-metrics.md` / `executive-report.md` — **separate** 500-user illustrative narrative
+* `Security Awareness Program Assessment & Phishing Simulation Analysis.xlsx` — workbook and mockups (illustrative scenario)
 * `data/` — created locally by the loader (`phishing_sim.db`, CSV export); not required in git
