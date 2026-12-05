@@ -54,3 +54,25 @@ JOIN users u ON u.user_id = e.user_id
 JOIN departments d ON d.department_id = u.department_id
 GROUP BY d.name
 ORDER BY submitted DESC;
+
+-- 5) Rank departments by failure rate (CTE + window function)
+WITH dept_rates AS (
+  SELECT
+    d.name AS department,
+    COUNT(*) AS delivered,
+    SUM(e.submitted_creds) AS credential_submissions,
+    ROUND(100.0 * SUM(e.submitted_creds) / COUNT(*), 1) AS failure_rate_pct
+  FROM events e
+  JOIN users u ON u.user_id = e.user_id
+  JOIN departments d ON d.department_id = u.department_id
+  WHERE e.delivered = 1
+  GROUP BY d.name
+)
+SELECT
+  department,
+  delivered,
+  credential_submissions,
+  failure_rate_pct,
+  RANK() OVER (ORDER BY failure_rate_pct DESC) AS failure_rank
+FROM dept_rates
+ORDER BY failure_rank, department;
