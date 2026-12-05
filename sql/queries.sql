@@ -30,6 +30,7 @@ GROUP BY c.pretext_type
 ORDER BY submit_rate_pct DESC;
 
 -- 3) Repeat submitters (users with >= 2 credential submissions)
+-- GROUP BY includes all non-aggregated selected columns for PostgreSQL / SQL Server portability.
 SELECT
   u.employee_code,
   d.name AS department,
@@ -38,7 +39,7 @@ FROM events e
 JOIN users u ON u.user_id = e.user_id
 JOIN departments d ON d.department_id = u.department_id
 WHERE e.submitted_creds = 1
-GROUP BY u.user_id
+GROUP BY u.user_id, u.employee_code, d.name
 HAVING COUNT(*) >= 2
 ORDER BY submission_count DESC, d.name, u.employee_code;
 
